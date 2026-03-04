@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>GAMEHUB.EXE</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --neon-blue: #00F0FF;
+            --neon-purple: #B026FF;
+            --neon-pink: #FF006E;
+            --neon-green: #39FF14;
+            --neon-orange: #FF6B35;
+            --dark-bg: #0A0E27;
+            --darker-bg: #050816;
+            --card-bg: rgba(15, 23, 42, 0.9);
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--darker-bg);
+            color: #fff;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* ===== ANIMATED BACKGROUND ===== */
+        .bg-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .grid-overlay {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(var(--neon-blue) 1px, transparent 1px),
+                linear-gradient(90deg, var(--neon-blue) 1px, transparent 1px);
+            background-size: 60px 60px;
+            opacity: 0.03;
+            animation: gridPulse 4s infinite;
+        }
+
+        @keyframes gridPulse {
+            0%, 100% { opacity: 0.03; }
+            50% { opacity: 0.06; }
+        }
+
+        .gradient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.4;
+            animation: orbFloat 20s infinite ease-in-out;
+        }
+
+        .orb-1 {
+            width: 500px;
+            height: 500px;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-blue));
+            top: -250px;
+            left: -250px;
+        }
+
+        .orb-2 {
+            width: 400px;
+            height: 400px;
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-orange));
+            bottom: -200px;
+            right: -200px;
+            animation-delay: -7s;
+        }
+
+        .orb-3 {
+            width: 350px;
+            height: 350px;
+            background: linear-gradient(135deg, var(--neon-green), var(--neon-blue));
+            top: 40%;
+            left: 30%;
+            animation-delay: -14s;
+        }
+
+        @keyframes orbFloat {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(100px, -50px) scale(1.1); }
+            50% { transform: translate(-50px, 100px) scale(0.9); }
+            75% { transform: translate(-100px, -100px) scale(1.05); }
+        }
+
+        /* ===== SCANLINE EFFECT ===== */
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                to bottom,
+                transparent 50%,
+                rgba(0, 240, 255, 0.015) 51%
+            );
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 9998;
+        }
+
+        /* ===== HEADER ===== */
+        .header {
+            background: rgba(5, 8, 22, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 2px solid;
+            border-image: linear-gradient(90deg, var(--neon-blue), var(--neon-purple), var(--neon-pink)) 1;
+            padding: 15px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 0;
+            right: 0;
+            height: 10px;
+            background: linear-gradient(180deg, rgba(0, 240, 255, 0.2), transparent);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, var(--neon-blue), var(--neon-purple), var(--neon-pink));
+            background-size: 200% 200%;
+            animation: gradientShift 3s ease infinite;
+            letter-spacing: 3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            font-size: 1.8rem;
+            animation: logoSpin 10s linear infinite;
+        }
+
+        @keyframes logoSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            color: var(--neon-green);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 15px;
+            background: rgba(57, 255, 20, 0.1);
+            border: 1px solid var(--neon-green);
+            border-radius: 30px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--neon-green);
+            border-radius: 50%;
+            animation: statusPulse 2s infinite;
+            box-shadow: 0 0 15px var(--neon-green);
+        }
+
+        @keyframes statusPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(0.8); }
+        }
+
+        /* ===== SEARCH SECTION ===== */
+        .search-section {
+            padding: 25px 20px;
+            background: linear-gradient(180deg, rgba(176, 38, 255, 0.08), transparent);
+        }
+
+        .search-container {
+            position: relative;
+            max-width: 700px;
+            margin: 0 auto 25px;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 18px 60px 18px 25px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 2px solid transparent;
+            border-radius: 50px;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.4s;
+            background-image: linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.9)), 
+                              linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+            background-origin: border-box;
+            background-clip: padding-box, border-box;
+        }
+
+        .search-box::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        .search-box:focus {
+            box-shadow: 0 0 40px rgba(176, 38, 255, 0.3);
+            background-image: linear-gradient(rgba(15, 23, 42, 0.9), rgba(15, 23, 42, 0.9)), 
+                              linear-gradient(90deg, var(--neon-pink), var(--neon-blue));
+        }
+
+        .search-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            color: white;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .search-btn:active {
+            transform: translateY(-50%) scale(0.9);
+            box-shadow: 0 0 20px var(--neon-blue);
+        }
+
+        /* ===== FILTER CHIPS ===== */
+        .filter-container {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding: 10px 5px;
+            max-width: 100%;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .filter-container::-webkit-scrollbar {
+            display: none;
+        }
+
+        .filter-chip {
+            padding: 12px 28px;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid rgba(0, 240, 255, 0.3);
+            border-radius: 30px;
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .filter-chip::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .filter-chip:hover::before {
+            left: 100%;
+        }
+
+        .filter-chip.active {
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 5px 25px rgba(176, 38, 255, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .filter-chip:active {
+            transform: scale(0.95);
+        }
+
+        /* ===== GAMES CONTAINER ===== */
+        .games-container {
+            padding: 20px;
+            padding-bottom: 120px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-pink));
+            letter-spacing: 2px;
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .section-title::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, var(--neon-blue), var(--neon-purple));
+            border-radius: 2px;
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        .game-count {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: var(--neon-green);
+            padding: 5px 15px;
+            background: rgba(57, 255, 20, 0.1);
+            border: 1px solid var(--neon-green);
+            border-radius: 20px;
+        }
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+        }
+
+        /* ===== GAME CARD ===== */
+        .game-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            backdrop-filter: blur(10px);
+        }
+
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 0;
+        }
+
+        .game-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: var(--neon-purple);
+            box-shadow: 
+                0 20px 40px rgba(176, 38, 255, 0.3),
+                0 0 30px rgba(0, 240, 255, 0.2);
+        }
+
+        .game-card:active {
+            transform: translateY(-5px) scale(0.98);
+        }
+
+        .game-card:hover::before {
+            opacity: 0.1;
+        }
+
+        .game-card-inner {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== GAME THUMBNAIL ===== */
+        .game-thumbnail {
+            height: 220px;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(135deg, var(--dark-bg), var(--darker-bg));
+        }
+
+        .game-thumbnail img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: all 0.5s;
+        }
+
+        .game-card:hover .game-thumbnail img {
+            transform: scale(1.1);
+            filter: brightness(1.1);
+        }
+
+        .game-thumbnail::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60%;
+            background: linear-gradient(transparent, rgba(5, 8, 22, 0.9));
+            pointer-events: none;
+        }
+
+        .thumbnail-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, 
+                rgba(176, 38, 255, 0.3), 
+                rgba(0, 240, 255, 0.3));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .game-card:hover .thumbnail-overlay {
+            opacity: 1;
+        }
+
+        /* ===== PLAY BUTTON ===== */
+        .play-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 40px rgba(0, 240, 255, 0.5);
+            border: 3px solid white;
+            z-index: 10;
+        }
+
+        .play-btn::before {
+            content: '';
+            width: 0;
+            height: 0;
+            border-style: solid;
+            border-width: 12px 0 12px 20px;
+            border-color: transparent transparent transparent white;
+            margin-left: 5px;
+        }
+
+        .game-card:hover .play-btn {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .play-btn:active {
+            transform: translate(-50%, -50%) scale(0.9);
+        }
+
+        /* ===== FAVORITE BUTTON ===== */
+        .favorite-btn {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 0, 110, 0.5);
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            font-size: 1.2rem;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .favorite-btn:hover {
+            border-color: var(--neon-pink);
+            transform: scale(1.1);
+        }
+
+        .favorite-btn.active {
+            background: var(--neon-pink);
+            border-color: var(--neon-pink);
+            box-shadow: 0 0 25px var(--neon-pink);
+            animation: heartbeat 0.6s;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            25% { transform: scale(1.3); }
+            50% { transform: scale(1); }
+            75% { transform: scale(1.2); }
+        }
+
+        /* ===== BADGES ===== */
+        .badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            z-index: 10;
+            text-transform: uppercase;
+        }
+
+        .badge.new {
+            background: linear-gradient(135deg, var(--neon-green), #00D9A5);
+            color: #000;
+            box-shadow: 0 0 20px var(--neon-green);
+            animation: badgeGlow 2s infinite;
+        }
+
+        .badge.hot {
+            background: linear-gradient(135deg, var(--neon-pink), var(--neon-orange));
+            color: white;
+            box-shadow: 0 0 20px var(--neon-pink);
+            animation: badgeGlow 2s infinite;
+        }
+
+        .badge.popular {
+            background: linear-gradient(135deg, var(--neon-blue), var(--neon-purple));
+            color: white;
+            box-shadow: 0 0 20px var(--neon-blue);
+            animation: badgeGlow 2s infinite;
+        }
+
+        @keyframes badgeGlow {
+            0%, 100% { filter: brightness(1); }
+            50% { filter: brightness(1.3); }
+        }
+
+        /* ===== GAME INFO ===== */
+        .game-info {
+            padding: 18px;
+            position: relative;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: white;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            letter-spacing: 0.5px;
+        }
+
+        .game-category {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 14px;
+            background: linear-gradient(135deg, var(--neon-purple), var(--neon-pink));
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 12px;
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .stat-icon {
+            font-size: 1rem;
+        }
+
+        .rating {
+            color: #FFD700;
+            font-weight: 700;
+        }
+
+        /* ===== BOTTOM NAVIGATION ===== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(5, 8, 22, 0.98);
+            backdrop-filter: blur(20px);
+            border-top: 2px solid;
+            border-image: linear-gradient(90deg, var(--neon-blue), var(--neon-purple), var(--neon-pink)) 1;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0 15px;
+            z-index: 1000;
+        }
+
+        .bottom-nav::before {
+            content: '';
+            position: absolute;
+            top: -20px;
+            left: 0;
+            right: 0;
+            height: 20px;
+            background: linear-gradient(transparent, rgba(5, 8, 22, 0.8));
+            pointer-events: none;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 25px;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: rgba(255, 255, 255, 0.4);
+            position: relative;
+        }
+
+        .nav-item::before {
+            content: '';
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%) scaleX(0);
+            width: 50px;
+            height: 3px;
+            background: linear-gradient(90deg, var(--neon-blue), var(--neon-purple));
+            border-radius: 0 0 3px 3px;
+            transition: transform 0.3s;
+        }
+
+        .nav-item.active {
+            color: var(--neon-blue);
+        }
+
+        .nav-item.active::before {
+            transform: translateX(-50%) scaleX(1);
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        .nav-icon {
+            font-size: 1.6rem;
+            transition: all 0.3s;
+        }
+
+        .nav-item.active .nav-icon {
+            filter: drop-shadow(0 0 15px var(--neon-blue));
+            transform: scale(1.15);
+        }
+
+        .nav-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* ===== GAME PLAYER MODAL ===== */
+        .game-player-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.98);
+            z-index: 9999;
+            flex-direction: column;
+        }
+
+        .game-player-modal.active {
+            display: flex;
+            animation: modalFadeIn 0.3s;
+        }
+
+        @keyframes modalFadeIn {
+            from { 
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to { 
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .player-header {
+            padding: 15px 20px;
+            background: linear-gradient(135deg, rgba(10, 14, 39, 0.98), rgba(20, 24, 49, 0.98));
+            border-bottom: 2px solid;
+            border-image: linear-gradient(90deg, var(--neon-blue), var(--neon-purple)) 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .player-thumb {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            object-fit: cover;
+            border: 2px solid var(--neon-blue);
+        }
+
+        .player-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            color: white;
+        }
+
+        .player-category {
+            font-size: 0.8rem;
+            color: var(--neon-purple);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .close-player-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            border: 2px solid var(--neon-pink);
+            background: rgba(255, 0, 110, 0.1);
+            color: var(--neon-pink);
+            font-size: 1.8rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s;
+        }
+
+        .close-player-btn:hover {
+            background: var(--neon-pink);
+            color: white;
+            box-shadow: 0 0 25px var(--neon-pink);
+        }
+
+        .game-frame {
+            flex: 1;
+            background: #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .loading-game {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .cyber-loader {
+            width: 80px;
+            height: 80px;
+            position: relative;
+            margin: 0 auto 20px;
+        }
+
+        .cyber-loader::before,
+        .cyber-loader::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            animation: cyberSpin 1.5s linear infinite;
+        }
+
+        .cyber-loader::before {
+            width: 100%;
+            height: 100%;
+            border: 4px solid transparent;
+            border-top-color: var(--neon-blue);
+            border-right-color: var(--neon-purple);
+        }
+
+        .cyber-loader::after {
+            width: 60%;
+            height: 60%;
+            top: 20%;
+            left: 20%;
+            border: 4px solid transparent;
+            border-bottom-color: var(--neon-pink);
+            border-left-color: var(--neon-green);
+            animation-direction: reverse;
+        }
+
+        @keyframes cyberSpin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-blue);
+            font-size: 1rem;
+            animation: textPulse 1.5s infinite;
+        }
+
+        @keyframes textPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .game-controls {
+            padding: 15px 20px;
+            background: linear-gradient(135deg, rgba(10, 14, 39, 0.98), rgba(20, 24, 49, 0.98));
+            border-top: 2px solid;
+            border-image: linear-gradient(90deg, var(--neon-blue), var(--neon-purple)) 1;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 12px 30px;
+            border-radius: 30px;
+            border: 2px solid var(--neon-blue);
+            background: rgba(0, 240, 255, 0.05);
+            color: var(--neon-blue);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            letter-spacing: 1px;
+        }
+
+        .control-btn:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 25px var(--neon-blue);
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            grid-column: 1 / -1;
+        }
+
+        .empty-icon {
+            font-size: 6rem;
+            margin-bottom: 25px;
+            opacity: 0.3;
+        }
+
+        .empty-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            color: var(--neon-blue);
+            margin-bottom: 15px;
+            letter-spacing: 2px;
+        }
+
+        .empty-text {
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 1rem;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 600px) {
+            .games-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 15px;
+            }
+
+            .game-thumbnail {
+                height: 180px;
+            }
+
+            .logo {
+                font-size: 1.2rem;
+            }
+
+            .section-title {
+                font-size: 1.1rem;
+            }
+
+            .player-info {
+                gap: 10px;
+            }
+
+            .player-thumb {
+                width: 40px;
+                height: 40px;
+            }
+
+            .player-title {
+                font-size: 0.9rem;
+            }
+
+            .control-btn {
+                padding: 10px 20px;
+                font-size: 0.75rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .games-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .game-thumbnail {
+                height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- ANIMATED BACKGROUND -->
+    <div class="bg-container">
+        <div class="stars" id="stars"></div>
+        <div class="grid-overlay"></div>
+        <div class="gradient-orb orb-1"></div>
+        <div class="gradient-orb orb-2"></div>
+        <div class="gradient-orb orb-3"></div>
+    </div>
+
+    <!-- SCANLINE EFFECT -->
+    <div class="scanline"></div>
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                GAMEHUB
+            </div>
+            <div class="status-bar">
+                <div class="status-indicator">
+                    <div class="status-dot"></div>
+                    <span>ONLINE</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SEARCH SECTION -->
+    <div class="search-section">
+        <div class="search-container">
+            <input type="text" class="search-box" id="searchInput" placeholder="🔍 Search games in neural database...">
+            <button class="search-btn" onclick="searchGames()">→</button>
+        </div>
+        
+        <div class="filter-container">
+            <button class="filter-chip active" onclick="filterGames('all', this)">🎮 ALL</button>
+            <button class="filter-chip" onclick="filterGames('action', this)">⚔️ ACTION</button>
+            <button class="filter-chip" onclick="filterGames('adventure', this)">🌍 ADVENTURE</button>
+            <button class="filter-chip" onclick="filterGames('puzzle', this)">🧩 PUZZLE</button>
+            <button class="filter-chip" onclick="filterGames('racing', this)">🏎️ RACING</button>
+            <button class="filter-chip" onclick="filterGames('strategy', this)">♟️ STRATEGY</button>
+            <button class="filter-chip" onclick="filterGames('arcade', this)">👾 ARCADE</button>
+            <button class="filter-chip" onclick="filterGames('multiplayer', this)">🎮 MULTIPLAYER</button>
+        </div>
+    </div>
+
+    <!-- GAMES CONTAINER -->
+    <div class="games-container">
+        <div class="section-header">
+            <h2 class="section-title">AVAILABLE GAMES</h2>
+            <span class="game-count" id="gameCount">18 GAMES</span>
+        </div>
+        <div class="games-grid" id="gamesGrid"></div>
+    </div>
+
+    <!-- BOTTOM NAVIGATION -->
+    <div class="bottom-nav">
+        <div class="nav-item active" onclick="showPage('home', this)">
+            <div class="nav-icon">🎮</div>
+            <div class="nav-label">GAMES</div>
+        </div>
+        <div class="nav-item" onclick="showPage('trending', this)">
+            <div class="nav-icon">🔥</div>
+            <div class="nav-label">TRENDING</div>
+        </div>
+        <div class="nav-item" onclick="showPage('favorites', this)">
+            <div class="nav-icon">💎</div>
+            <div class="nav-label">FAVORITES</div>
+        </div>
+        <div class="nav-item" onclick="showPage('profile', this)">
+            <div class="nav-icon">👾</div>
+            <div class="nav-label">PROFILE</div>
+        </div>
+    </div>
+
+    <!-- GAME PLAYER MODAL -->
+    <div class="game-player-modal" id="gamePlayerModal">
+        <div class="player-header">
+            <div class="player-info">
+                <img class="player-thumb" id="playerThumb" src="" alt="">
+                <div>
+                    <div class="player-title" id="playerTitle">Loading...</div>
+                    <div class="player-category" id="playerCategory">Game</div>
+                </div>
+            </div>
+            <button class="close-player-btn" onclick="closeGamePlayer()">×</button>
+        </div>
+        <div class="game-frame" id="gameFrame">
+            <div class="loading-game" id="loadingGame">
+                <div class="cyber-loader"></div>
+                <div class="loading-text">INITIALIZING GAME...</div>
+            </div>
+            <iframe class="game-iframe" id="gameIframe" allowfullscreen></iframe>
+        </div>
+        <div class="game-controls">
+            <button class="control-btn" onclick="restartGame()">🔄 RESTART</button>
+            <button class="control-btn" onclick="toggleFullscreen()">⛶ FULLSCREEN</button>
+            <button class="control-btn" onclick="shareGame()">📤 SHARE</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== GAMES DATABASE WITH REAL IMAGES =====
+        const gamesData = [
+            {
+                id: 1,
+                title: "BILLIARD",
+                category: "arcade",
+                rating: 4.9,
+                size: "1MB",
+                downloads: "50M+",
+                image: "billiard.jpg",
+                gameUrl: "8bp.html",
+                badge: "popular"
+            },
+            {
+                id: 2,
+                title: "Onet",
+                category: "puzzle",
+                rating: 4.8,
+                size: "1MB",
+                downloads: "30M+",
+                image: "onet.png",
+                gameUrl: "onet.html",
+                badge: "hot"
+            },
+            {
+                id: 3,
+                title: "TETRIS MASTER",
+                category: "puzzle",
+                rating: 4.9,
+                size: "1MB",
+                downloads: "100M+",
+                image: "tetris.jpg",
+                gameUrl: "tetris.html",
+                badge: null
+            },
+            {
+                id: 4,
+                title: "CHESS MASTER",
+                category: "strategy",
+                rating: 4.8,
+                size: "5MB",
+                downloads: "25M+",
+                image: "https://images.chesscomfiles.com/uploads/v1/images_users/tiny_mce/SamCopeland/phpmeXx6V.png",
+                gameUrl: "ces.html",
+                badge: null
+            },
+            {
+                id: 5,
+                title: "Click Race",
+                category: "multiplayer",
+                rating: 4.7,
+                size: "1MB",
+                downloads: "40M+",
+                image: "clickrace.jpg",
+                gameUrl: "clickrace.html",
+                badge: "new"
+            },
+            {
+                id: 6,
+                title: "Memory Test",
+                category: "puzzle",
+                rating: 4.8,
+                size: "1MB",
+                downloads: "60M+",
+                image: "memorytest.jpg",
+                gameUrl: "mt.html",
+                badge: "popular"
+            },
+            {
+                id: 7,
+                title: "Refleks",
+                category: "multiplayer",
+                rating: 4.6,
+                size: "1MB",
+                downloads: "20M+",
+                image: "refleks.jpg",
+                gameUrl: "ref.html",
+                badge: null
+            },
+            {
+                id: 8,
+                title: "Ludo",
+                category: "multiplayer",
+                rating: 4.3,
+                size: "1MB",
+                downloads: "50M+",
+                image: "ludo.jpg",
+                gameUrl: "ludo.html",
+                badge: null
+            }
+        ];
+
+        let currentFilter = 'all';
+        let favorites = JSON.parse(localStorage.getItem('gamehub_favorites')) || [];
+        let playedGames = JSON.parse(localStorage.getItem('gamehub_played')) || [];
+        let currentGame = null;
+
+        // ===== GENERATE STARS =====
+        function generateStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 150; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                const size = Math.random() * 3 + 1;
+                star.style.width = size + 'px';
+                star.style.height = size + 'px';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                star.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // ===== RENDER GAMES =====
+        function renderGames(games) {
+            const gamesGrid = document.getElementById('gamesGrid');
+            const gameCount = document.getElementById('gameCount');
+
+            if (games.length === 0) {
+                gamesGrid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">🔍</div>
+                        <div class="empty-title">NO GAMES FOUND</div>
+                        <div class="empty-text">Try different search keywords or filters</div>
+                    </div>
+                `;
+                gameCount.textContent = '0 GAMES';
+                return;
+            }
+
+            gameCount.textContent = games.length + ' GAMES';
+
+            gamesGrid.innerHTML = games.map((game, index) => `
+                <div class="game-card" onclick="playGame(${game.id})" style="animation-delay: ${index * 0.05}s">
+                    <div class="game-card-inner">
+                        <div class="game-thumbnail">
+                            ${game.badge ? `<div class="badge ${game.badge}">${game.badge}</div>` : ''}
+                            <button class="favorite-btn ${favorites.includes(game.id) ? 'active' : ''}" 
+                                    onclick="event.stopPropagation(); toggleFavorite(${game.id})">
+                                ${favorites.includes(game.id) ? '❤️' : '🤍'}
+                            </button>
+                            <div class="thumbnail-overlay"></div>
+                            <div class="play-btn"></div>
+                            <img src="${game.image}" alt="${game.title}" 
+                                 onerror="this.src='https://via.placeholder.com/400x300/1a1a2e/00f0ff?text=${encodeURIComponent(game.title)}'">
+                        </div>
+                        <div class="game-info">
+                            <h3 class="game-title">${game.title}</h3>
+                            <span class="game-category">${getCategoryIcon(game.category)} ${game.category}</span>
+                            <div class="game-stats">
+                                <div class="stat-item">
+                                    <span class="stat-icon">⭐</span>
+                                    <span class="rating">${game.rating}</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-icon">⬇️</span>
+                                    <span>${game.downloads}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ===== GET CATEGORY ICON =====
+        function getCategoryIcon(category) {
+            const icons = {
+                'action': '⚔️',
+                'adventure': '🌍',
+                'puzzle': '🧩',
+                'racing': '🏎️',
+                'strategy': '♟️',
+                'arcade': '👾',
+                'multiplayer': '🎮'
+            };
+            return icons[category] || '🎮';
+        }
+
+        // ===== FILTER GAMES =====
+        function filterGames(category, element) {
+            currentFilter = category;
+            
+            document.querySelectorAll('.filter-chip').forEach(chip => {
+                chip.classList.remove('active');
+            });
+            element.classList.add('active');
+
+            let filteredGames = gamesData;
+            if (category !== 'all') {
+                filteredGames = gamesData.filter(game => game.category === category);
+            }
+
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            if (searchQuery) {
+                filteredGames = filteredGames.filter(game => 
+                    game.title.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            document.querySelector('.section-title').textContent = 
+                category === 'all' ? 'AVAILABLE GAMES' : category.toUpperCase() + ' GAMES';
+
+            renderGames(filteredGames);
+            vibrate();
+        }
+
+        // ===== SEARCH GAMES =====
+        function searchGames() {
+            const searchQuery = document.getElementById('searchInput').value.toLowerCase();
+            let filteredGames = gamesData;
+
+            if (currentFilter !== 'all') {
+                filteredGames = filteredGames.filter(game => game.category === currentFilter);
+            }
+
+            if (searchQuery) {
+                filteredGames = filteredGames.filter(game => 
+                    game.title.toLowerCase().includes(searchQuery)
+                );
+            }
+
+            renderGames(filteredGames);
+        }
+
+        document.getElementById('searchInput').addEventListener('input', searchGames);
+
+        // ===== PLAY GAME =====
+        function playGame(gameId) {
+            const game = gamesData.find(g => g.id === gameId);
+            if (!game) return;
+
+            currentGame = game;
+            
+            // Track played game
+            if (!playedGames.includes(gameId)) {
+                playedGames.push(gameId);
+                localStorage.setItem('gamehub_played', JSON.stringify(playedGames));
+            }
+
+            const modal = document.getElementById('gamePlayerModal');
+            const iframe = document.getElementById('gameIframe');
+            const playerTitle = document.getElementById('playerTitle');
+            const playerCategory = document.getElementById('playerCategory');
+            const playerThumb = document.getElementById('playerThumb');
+            const loadingGame = document.getElementById('loadingGame');
+
+            playerTitle.textContent = game.title;
+            playerCategory.textContent = game.category.toUpperCase();
+            playerThumb.src = game.image;
+            
+            // Show loading
+            loadingGame.style.display = 'block';
+            iframe.style.opacity = '0';
+
+            iframe.src = game.gameUrl;
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+
+            // Hide loading when iframe loads
+            iframe.onload = function() {
+                loadingGame.style.display = 'none';
+                iframe.style.opacity = '1';
+            };
+
+            vibrate();
+        }
+
+        // ===== CLOSE GAME PLAYER =====
+        function closeGamePlayer() {
+            const modal = document.getElementById('gamePlayerModal');
+            const iframe = document.getElementById('gameIframe');
+            
+            iframe.src = '';
+            modal.classList.remove('active');
+            currentGame = null;
+            document.body.style.overflow = '';
+            vibrate();
+        }
+
+        // ===== RESTART GAME =====
+        function restartGame() {
+            if (currentGame) {
+                const iframe = document.getElementById('gameIframe');
+                const loadingGame = document.getElementById('loadingGame');
+                
+                loadingGame.style.display = 'block';
+                iframe.style.opacity = '0';
+                iframe.src = iframe.src;
+                
+                iframe.onload = function() {
+                    loadingGame.style.display = 'none';
+                    iframe.style.opacity = '1';
+                };
+            }
+            vibrate();
+        }
+
+        // ===== TOGGLE FULLSCREEN =====
+        function toggleFullscreen() {
+            const gameFrame = document.getElementById('gameFrame');
+            
+            if (!document.fullscreenElement) {
+                gameFrame.requestFullscreen().catch(err => {
+                    console.log('Fullscreen error:', err);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+            vibrate();
+        }
+
+        // ===== SHARE GAME =====
+        function shareGame() {
+            if (currentGame && navigator.share) {
+                navigator.share({
+                    title: currentGame.title,
+                    text: `Play ${currentGame.title} on GameHub!`,
+                    url: currentGame.gameUrl
+                }).catch(console.error);
+            } else {
+                alert(`🎮 Share: ${currentGame?.title || 'Game'}\n${currentGame?.gameUrl || ''}`);
+            }
+            vibrate();
+        }
+
+        // ===== TOGGLE FAVORITE =====
+        function toggleFavorite(gameId) {
+            const index = favorites.indexOf(gameId);
+            if (index > -1) {
+                favorites.splice(index, 1);
+            } else {
+                favorites.push(gameId);
+            }
+            localStorage.setItem('gamehub_favorites', JSON.stringify(favorites));
+            
+            // Re-render current view
+            const currentPage = document.querySelector('.nav-item.active .nav-label').textContent;
+            if (currentPage === 'FAVORITES') {
+                showPage('favorites', document.querySelector('.nav-item.active'));
+            } else {
+                searchGames();
+            }
+            vibrate();
+        }
+
+        // ===== SHOW PAGE =====
+        function showPage(page, element) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            element.classList.add('active');
+
+            const sectionTitle = document.querySelector('.section-title');
+
+            switch(page) {
+                case 'home':
+                    sectionTitle.textContent = 'AVAILABLE GAMES';
+                    currentFilter = 'all';
+                    document.querySelectorAll('.filter-chip').forEach((chip, i) => {
+                        chip.classList.toggle('active', i === 0);
+                    });
+                    renderGames(gamesData);
+                    break;
+                    
+                case 'trending':
+                    sectionTitle.textContent = '🔥 TRENDING GAMES';
+                    const trendingGames = gamesData.filter(g => g.badge === 'hot' || g.badge === 'popular');
+                    renderGames(trendingGames);
+                    break;
+                    
+                case 'favorites':
+                    sectionTitle.textContent = '💎 FAVORITE GAMES';
+                    const favoriteGames = gamesData.filter(game => favorites.includes(game.id));
+                    renderGames(favoriteGames);
+                    break;
+                    
+                case 'profile':
+                    sectionTitle.textContent = '👾 PLAYER PROFILE';
+                    const gamesGrid = document.getElementById('gamesGrid');
+                    const gameCount = document.getElementById('gameCount');
+                    gameCount.textContent = 'STATS';
+                    
+                    gamesGrid.innerHTML = `
+                        <div class="empty-state">
+                            <img src="0.jpg" class="empty-icon">
+                            <div class="empty-title">PLAYER STATS</div>
+                            <div class="empty-text" style="line-height: 2.5;">
+                                <div style="display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; margin-top: 20px;">
+                                    <div style="text-align: center;">
+                                        <div style="font-size: 2.5rem; color: var(--neon-blue);">${gamesData.length}</div>
+                                        <div style="font-size: 0.9rem; color: rgba(255,255,255,0.5);">TOTAL GAMES</div>
+                                    </div>
+                                    <div style="text-align: center;">
+                                        <div style="font-size: 2.5rem; color: var(--neon-pink);">${favorites.length}</div>
+                                        <div style="font-size: 0.9rem; color: rgba(255,255,255,0.5);">FAVORITES</div>
+                                    </div>
+                                    <div style="text-align: center;">
+                                        <div style="font-size: 2.5rem; color: var(--neon-green);">${playedGames.length}</div>
+                                        <div style="font-size: 0.9rem; color: rgba(255,255,255,0.5);">PLAYED</div>
+                                    </div>
+                                </div>
+                                <div style="margin-top: 30px; padding: 15px; background: rgba(0,240,255,0.1); border-radius: 15px; border: 1px solid var(--neon-blue);">
+                                    <div style="color: var(--neon-green); font-family: 'Orbitron', sans-serif;">● SYSTEM ONLINE</div>
+                                    <div style="color: rgba(255,255,255,0.5); margin-top: 5px;">Neural Gaming Platform v2.0</div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+            }
+            vibrate();
+        }
+
+        // ===== VIBRATION FEEDBACK =====
+        function vibrate() {
+            if ('vibrate' in navigator) {
+                navigator.vibrate(10);
+            }
+        }
+
+        // ===== KEYBOARD SHORTCUTS =====
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && document.getElementById('gamePlayerModal').classList.contains('active')) {
+                closeGamePlayer();
+            }
+        });
+
+        // ===== PREVENT ZOOM =====
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(e) {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+
+        // ===== INIT =====
+        generateStars();
+        renderGames(gamesData);
+    </script>
+</body>
+</html>

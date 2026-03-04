@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Adu Refleks</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        body {
+            transition: background-color 0.1s ease;
+        }
+        .click-area {
+            cursor: pointer;
+            user-select: none;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        .pulse-anim {
+            animation: pulse 2s infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center bg-gray-900 text-white transition-all duration-100">
+    <div class="text-center click-area" id="gameArea">
+        <!-- Start Screen -->
+        <div id="startScreen">
+            <h1 class="text-5xl font-bold mb-4 pulse-anim">🎯 Adu Refleks</h1>
+            <p class="text-xl mb-8 text-gray-300">Klik di mana saja untuk memulai</p>
+            <div class="bg-gray-800 rounded-lg p-6 max-w-md mx-auto">
+                <h2 class="text-lg font-semibold mb-3">Cara Main:</h2>
+                <ul class="text-left text-gray-400 space-y-2">
+                    <li>1️⃣ Klik untuk mulai</li>
+                    <li>2️⃣ Tunggu layar berubah <span class="text-green-400 font-bold">HIJAU</span></li>
+                    <li>3️⃣ Klik secepat mungkin!</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Wait Screen -->
+        <div id="waitScreen" class="hidden">
+            <h1 class="text-5xl font-bold mb-4">⏳ Tunggu...</h1>
+            <p class="text-2xl text-red-400">Layar akan berubah warna!</p>
+        </div>
+
+        <!-- Ready Screen -->
+        <div id="readyScreen" class="hidden">
+            <h1 class="text-6xl font-bold mb-4 text-white">⚡ KLIK!</h1>
+            <p class="text-xl text-gray-300">Klik sekarang!</p>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="resultScreen" class="hidden">
+            <h1 class="text-4xl font-bold mb-4">🎉 Hasil Kamu!</h1>
+            <div class="text-7xl font-bold text-green-400 mb-4" id="reactionTime">0 ms</div>
+            <p class="text-xl mb-6" id="rating">Sangat Cepat!</p>
+            <button onclick="resetGame()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-full text-xl transition-all duration-200 transform hover:scale-105">
+                🔄 Main Lagi
+            </button>
+        </div>
+
+        <!-- Stats -->
+        <div id="stats" class="hidden mt-8 bg-gray-800 rounded-lg p-4">
+            <p class="text-gray-400">📊 Total Permainan: <span id="totalGames" class="text-white font-bold">0</span></p>
+            <p class="text-gray-400">⚡ Rata-rata: <span id="avgTime" class="text-white font-bold">0 ms</span></p>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = 'start'; // start, waiting, ready, finished
+        let startTime = 0;
+        let timeoutId = null;
+        let totalGames = 0;
+        let totalTime = 0;
+
+        // DOM Elements
+        const gameArea = document.getElementById('gameArea');
+        const startScreen = document.getElementById('startScreen');
+        const waitScreen = document.getElementById('waitScreen');
+        const readyScreen = document.getElementById('readyScreen');
+        const resultScreen = document.getElementById('resultScreen');
+        const reactionTimeEl = document.getElementById('reactionTime');
+        const ratingEl = document.getElementById('rating');
+        const statsEl = document.getElementById('stats');
+        const totalGamesEl = document.getElementById('totalGames');
+        const avgTimeEl = document.getElementById('avgTime');
+
+        // Click Handler
+        gameArea.addEventListener('click', handleClick);
+
+        function handleClick() {
+            switch (gameState) {
+                case 'start':
+                    startGame();
+                    break;
+                case 'waiting':
+                    // Too early!
+                    clearTimeout(timeoutId);
+                    showTooEarly();
+                    break;
+                case 'ready':
+                    recordResult();
+                    break;
+            }
+        }
+
+        function startGame() {
+            gameState = 'waiting';
+            hideAllScreens();
+            showScreen('waitScreen');
+            document.body.style.backgroundColor = '#ef4444'; // Red
+            
+            // Random delay between 2-5 seconds
+            const delay = Math.random() * 3000 + 2000;
+            
+            timeoutId = setTimeout(() => {
+                if (gameState === 'waiting') {
+                    gameState = 'ready';
+                    startTime = Date.now();
+                    hideAllScreens();
+                    showScreen('readyScreen');
+                    document.body.style.backgroundColor = '#22c55e'; // Green
+                }
+            }, delay);
+        }
+
+        function showTooEarly() {
+            gameState = 'start';
+            hideAllScreens();
+            showScreen('startScreen');
+            document.body.style.backgroundColor = '#1f2937';
+            
+            // Show warning briefly
+            const warning = document.createElement('div');
+            warning.className = 'fixed top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-yellow-500 text-white px-8 py-4 rounded-lg text-xl font-bold';
+            warning.textContent = '⚠️ Terlalu Cepat!';
+            document.body.appendChild(warning);
+            
+            setTimeout(() => {
+                warning.remove();
+            }, 1000);
+        }
+
+        function recordResult() {
+            const endTime = Date.now();
+            const reactionTime = endTime - startTime;
+            
+            gameState = 'finished';
+            hideAllScreens();
+            showScreen('resultScreen');
+            document.body.style.backgroundColor = '#1f2937';
+            
+            // Update reaction time display
+            reactionTimeEl.textContent = reactionTime + ' ms';
+            
+            // Set rating
+            const rating = getRating(reactionTime);
+            ratingEl.textContent = rating;
+            
+            // Update stats
+            totalGames++;
+            totalTime += reactionTime;
+            updateStats();
+        }
+
+        function getRating(time) {
+            if (time < 200) return '🏆 Luar Biasa!';
+            if (time < 250) return '⭐ Sangat Cepat!';
+            if (time < 300) return '👍 Cepat!';
+            if (time < 350) return '👌 Bagus!';
+            if (time < 400) return '😐 Rata-rata';
+            return '🐢 Perlahan';
+        }
+
+        function updateStats() {
+            totalGamesEl.textContent = totalGames;
+            avgTimeEl.textContent = Math.round(totalTime / totalGames) + ' ms';
+        }
+
+        function resetGame() {
+            gameState = 'start';
+            hideAllScreens();
+            showScreen('startScreen');
+            document.body.style.backgroundColor = '#1f2937';
+        }
+
+        function hideAllScreens() {
+            startScreen.classList.add('hidden');
+            waitScreen.classList.add('hidden');
+            readyScreen.classList.add('hidden');
+            resultScreen.classList.add('hidden');
+            statsEl.classList.add('hidden');
+        }
+
+        function showScreen(screenId) {
+            const screen = document.getElementById(screenId);
+            screen.classList.remove('hidden');
+        }
+
+        // Show stats after first game
+        const originalRecordResult = recordResult;
+        recordResult = function() {
+            originalRecordResult();
+            statsEl.classList.remove('hidden');
+        };
+    </script>
+</body>
+</html>

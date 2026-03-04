@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Test - 2 Player</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        
+        * {
+            font-family: 'Orbitron', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0a0f 0%, #1a0a2e 50%, #0f1a2e 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .cyber-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .neon-text {
+            text-shadow: 
+                0 0 5px #00ffff,
+                0 0 10px #00ffff,
+                0 0 20px #00ffff,
+                0 0 40px #0080ff;
+        }
+        
+        .neon-text-pink {
+            text-shadow: 
+                0 0 5px #ff00ff,
+                0 0 10px #ff00ff,
+                0 0 20px #ff00ff,
+                0 0 40px #ff0080;
+        }
+        
+        .neon-box {
+            box-shadow: 
+                0 0 5px #00ffff,
+                0 0 10px #00ffff,
+                inset 0 0 20px rgba(0, 255, 255, 0.1);
+            border: 1px solid #00ffff;
+        }
+        
+        .neon-box-pink {
+            box-shadow: 
+                0 0 5px #ff00ff,
+                0 0 10px #ff00ff,
+                inset 0 0 20px rgba(255, 0, 255, 0.1);
+            border: 1px solid #ff00ff;
+        }
+        
+        .card {
+            aspect-ratio: 1;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+        
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+        
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .card-back {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 2px solid #00ffff;
+            box-shadow: 
+                0 0 10px rgba(0, 255, 255, 0.5),
+                inset 0 0 20px rgba(0, 255, 255, 0.1);
+        }
+        
+        .card-back::before {
+            content: '◆';
+            font-size: 2rem;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+        }
+        
+        .card-front {
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 100%);
+            border: 2px solid #ff00ff;
+            box-shadow: 
+                0 0 10px rgba(255, 0, 255, 0.5),
+                inset 0 0 20px rgba(255, 0, 255, 0.1);
+            transform: rotateY(180deg);
+            font-size: 2rem;
+        }
+        
+        .card.matched .card-front {
+            border-color: #00ff88;
+            box-shadow: 
+                0 0 15px rgba(0, 255, 136, 0.8),
+                inset 0 0 20px rgba(0, 255, 136, 0.2);
+            animation: pulse-green 0.5s ease-out;
+        }
+        
+        .card.wrong .card-front {
+            animation: shake 0.5s ease-out;
+            border-color: #ff0044;
+            box-shadow: 0 0 15px rgba(255, 0, 68, 0.8);
+        }
+        
+        @keyframes pulse-green {
+            0%, 100% { transform: rotateY(180deg) scale(1); }
+            50% { transform: rotateY(180deg) scale(1.1); }
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: rotateY(180deg) translateX(0); }
+            25% { transform: rotateY(180deg) translateX(-5px); }
+            75% { transform: rotateY(180deg) translateX(5px); }
+        }
+        
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 255, 0.5), transparent);
+            animation: scanline 3s linear infinite;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        @keyframes scanline {
+            0% { top: 0; opacity: 1; }
+            100% { top: 100%; opacity: 0; }
+        }
+        
+        .glitch {
+            animation: glitch 2s infinite;
+        }
+        
+        @keyframes glitch {
+            0%, 90%, 100% { transform: translate(0); }
+            92% { transform: translate(-2px, 2px); }
+            94% { transform: translate(2px, -2px); }
+            96% { transform: translate(-2px, -2px); }
+            98% { transform: translate(2px, 2px); }
+        }
+        
+        .btn-cyber {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border: 2px solid #00ffff;
+            color: #00ffff;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.3);
+        }
+        
+        .btn-cyber:hover {
+            background: rgba(0, 255, 255, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.6);
+            transform: translateY(-2px);
+        }
+        
+        .player-indicator {
+            transition: all 0.3s ease;
+        }
+        
+        .player-indicator.active-player1 {
+            background: rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+        
+        .player-indicator.active-player2 {
+            background: rgba(255, 0, 255, 0.2);
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.5);
+        }
+        
+        .confetti {
+            position: fixed;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        
+        @keyframes fall {
+            to {
+                transform: translateY(100vh) rotate(720deg);
+            }
+        }
+        
+        .modal {
+            backdrop-filter: blur(10px);
+        }
+        
+        .cyber-progress {
+            height: 4px;
+            background: linear-gradient(90deg, #00ffff, #ff00ff, #00ff88);
+            background-size: 200% 100%;
+            animation: progress-shine 2s linear infinite;
+        }
+        
+        @keyframes progress-shine {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="text-white">
+    <div class="cyber-grid"></div>
+    <div class="scanline"></div>
+    
+    <div class="relative z-10 min-h-screen p-4 max-w-lg mx-auto">
+        <!-- Header -->
+        <header class="text-center mb-6">
+            <h1 class="text-2xl md:text-3xl font-black neon-text glitch mb-2">
+                CYBER MEMORY
+            </h1>
+            <p class="text-cyan-400 text-xs tracking-widest">2 PLAYER BATTLE</p>
+            <div class="cyber-progress mt-3 rounded-full"></div>
+        </header>
+        
+        <!-- Start Screen -->
+        <div id="startScreen" class="text-center">
+            <div class="neon-box bg-black/50 rounded-xl p-6 mb-6">
+                <div class="text-6xl mb-4">🧠⚡</div>
+                <p class="text-cyan-300 text-sm mb-4">
+                    Uji ingatanmu dalam pertarungan memori cyberpunk!
+                </p>
+                <div class="text-left text-xs text-gray-400 space-y-2">
+                    <p>🔹 Setiap pemain bergantian membuka kartu</p>
+                    <p>🔹 Temukan pasangan kartu yang sama</p>
+                    <p>🔹 Dapatkan poin untuk setiap pasangan</p>
+                    <p>🔹 Pemain dengan poin terbanyak MENANG!</p>
+                </div>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="neon-box-pink bg-black/50 rounded-xl p-4">
+                    <label class="text-pink-400 text-xs block mb-2">NAMA PEMAIN 1</label>
+                    <input type="text" id="player1Name" value="PEMAIN 1" 
+                           class="w-full bg-transparent border-b-2 border-pink-500 text-pink-300 text-center text-lg focus:outline-none">
+                </div>
+                
+                <div class="neon-box bg-black/50 rounded-xl p-4">
+                    <label class="text-cyan-400 text-xs block mb-2">NAMA PEMAIN 2</label>
+                    <input type="text" id="player2Name" value="PEMAIN 2" 
+                           class="w-full bg-transparent border-b-2 border-cyan-500 text-cyan-300 text-center text-lg focus:outline-none">
+                </div>
+            </div>
+            
+            <button onclick="startGame()" class="btn-cyber w-full mt-6 text-lg">
+                ▶ MULAI PERMAINAN
+            </button>
+        </div>
+        
+        <!-- Game Screen -->
+        <div id="gameScreen" class="hidden">
+            <!-- Score Board -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <div id="player1Panel" class="player-indicator neon-box-pink bg-black/50 rounded-xl p-3 text-center">
+                    <div class="text-pink-400 text-xs mb-1">PEMAIN 1</div>
+                    <div id="player1Display" class="text-pink-300 font-bold text-sm truncate"></div>
+                    <div id="score1" class="text-3xl font-black text-pink-400 neon-text-pink">0</div>
+                </div>
+                
+                <div id="player2Panel" class="player-indicator neon-box bg-black/50 rounded-xl p-3 text-center">
+                    <div class="text-cyan-400 text-xs mb-1">PEMAIN 2</div>
+                    <div id="player2Display" class="text-cyan-300 font-bold text-sm truncate"></div>
+                    <div id="score2" class="text-3xl font-black text-cyan-400 neon-text">0</div>
+                </div>
+            </div>
+            
+            <!-- Current Turn Indicator -->
+            <div id="turnIndicator" class="text-center mb-4">
+                <span class="text-xs text-gray-500">GILIRAN:</span>
+                <span id="currentPlayer" class="text-lg font-bold text-cyan-400 neon-text ml-2"></span>
+            </div>
+            
+            <!-- Game Board -->
+            <div id="gameBoard" class="grid grid-cols-4 gap-2 mb-4">
+                <!-- Cards will be generated here -->
+            </div>
+            
+            <!-- Stats -->
+            <div class="flex justify-center gap-6 text-xs text-gray-400 mb-4">
+                <div>Giliran: <span id="turnCount" class="text-white">0</span></div>
+                <div>Pasangan: <span id="matchCount" class="text-green-400">0</span>/8</div>
+            </div>
+            
+            <button onclick="resetGame()" class="btn-cyber w-full text-sm">
+                🔄 ULANGI PERMAINAN
+            </button>
+        </div>
+        
+        <!-- Win Modal -->
+        <div id="winModal" class="modal fixed inset-0 bg-black/80 flex items-center justify-center z-50 hidden">
+            <div id="winContent" class="text-center p-6 rounded-2xl max-w-sm mx-4">
+                <div class="text-6xl mb-4" id="trophyEmoji">🏆</div>
+                <h2 id="winTitle" class="text-2xl font-black mb-2"></h2>
+                <p id="winMessage" class="text-sm mb-4"></p>
+                <div class="flex gap-3 justify-center mb-4">
+                    <div class="neon-box-pink bg-black/50 rounded-lg p-3">
+                        <div id="finalName1" class="text-pink-400 text-xs"></div>
+                        <div id="finalScore1" class="text-2xl font-bold text-pink-300"></div>
+                    </div>
+                    <div class="neon-box bg-black/50 rounded-lg p-3">
+                        <div id="finalName2" class="text-cyan-400 text-xs"></div>
+                        <div id="finalScore2" class="text-2xl font-bold text-cyan-300"></div>
+                    </div>
+                </div>
+                <button onclick="playAgain()" class="btn-cyber">
+                    ▶ MAIN LAGI
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Cyberpunk themed icons
+        const icons = ['🖥️', '🤖', '⚡', '🔮', '💎', '🎮', '🛸', '☢️'];
+        
+        let gameState = {
+            cards: [],
+            flippedCards: [],
+            matchedPairs: 0,
+            currentPlayer: 1,
+            scores: [0, 0],
+            playerNames: ['PEMAIN 1', 'PEMAIN 2'],
+            turnCount: 0,
+            isLocked: false
+        };
+
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function startGame() {
+            const name1 = document.getElementById('player1Name').value.trim() || 'PEMAIN 1';
+            const name2 = document.getElementById('player2Name').value.trim() || 'PEMAIN 2';
+            
+            gameState.playerNames = [name1.toUpperCase(), name2.toUpperCase()];
+            gameState.scores = [0, 0];
+            gameState.currentPlayer = 1;
+            gameState.matchedPairs = 0;
+            gameState.turnCount = 0;
+            gameState.flippedCards = [];
+            gameState.isLocked = false;
+            
+            gameState.cards = shuffleArray([...icons, ...icons]);
+            
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            
+            document.getElementById('player1Display').textContent = gameState.playerNames[0];
+            document.getElementById('player2Display').textContent = gameState.playerNames[1];
+            
+            updateUI();
+            renderBoard();
+        }
+
+        function renderBoard() {
+            const board = document.getElementById('gameBoard');
+            board.innerHTML = '';
+            
+            gameState.cards.forEach((icon, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.index = index;
+                card.dataset.icon = icon;
+                card.innerHTML = `
+                    <div class="card-face card-back"></div>
+                    <div class="card-face card-front">${icon}</div>
+                `;
+                card.addEventListener('click', () => flipCard(card));
+                board.appendChild(card);
+            });
+        }
+
+        function flipCard(card) {
+            if (gameState.isLocked) return;
+            if (card.classList.contains('flipped')) return;
+            if (card.classList.contains('matched')) return;
+            if (gameState.flippedCards.length >= 2) return;
+            
+            card.classList.add('flipped');
+            gameState.flippedCards.push(card);
+            
+            if (gameState.flippedCards.length === 2) {
+                gameState.turnCount++;
+                checkMatch();
+            }
+            
+            updateUI();
+        }
+
+        function checkMatch() {
+            const [card1, card2] = gameState.flippedCards;
+            const match = card1.dataset.icon === card2.dataset.icon;
+            
+            gameState.isLocked = true;
+            
+            if (match) {
+                setTimeout(() => {
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    
+                    gameState.scores[gameState.currentPlayer - 1]++;
+                    gameState.matchedPairs++;
+                    
+                    gameState.flippedCards = [];
+                    gameState.isLocked = false;
+                    
+                    updateUI();
+                    
+                    if (gameState.matchedPairs === icons.length) {
+                        setTimeout(showWinner, 500);
+                    }
+                }, 500);
+            } else {
+                setTimeout(() => {
+                    card1.classList.add('wrong');
+                    card2.classList.add('wrong');
+                    
+                    setTimeout(() => {
+                        card1.classList.remove('flipped', 'wrong');
+                        card2.classList.remove('flipped', 'wrong');
+                        
+                        gameState.flippedCards = [];
+                        gameState.isLocked = false;
+                        
+                        switchPlayer();
+                    }, 500);
+                }, 800);
+            }
+        }
+
+        function switchPlayer() {
+            gameState.currentPlayer = gameState.currentPlayer === 1 ? 2 : 1;
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('score1').textContent = gameState.scores[0];
+            document.getElementById('score2').textContent = gameState.scores[1];
+            document.getElementById('turnCount').textContent = gameState.turnCount;
+            document.getElementById('matchCount').textContent = gameState.matchedPairs;
+            
+            const currentPlayerName = gameState.playerNames[gameState.currentPlayer - 1];
+            document.getElementById('currentPlayer').textContent = currentPlayerName;
+            
+            document.getElementById('player1Panel').classList.remove('active-player1', 'active-player2');
+            document.getElementById('player2Panel').classList.remove('active-player1', 'active-player2');
+            
+            if (gameState.currentPlayer === 1) {
+                document.getElementById('player1Panel').classList.add('active-player1');
+                document.getElementById('currentPlayer').className = 'text-lg font-bold text-pink-400 neon-text-pink ml-2';
+            } else {
+                document.getElementById('player2Panel').classList.add('active-player2');
+                document.getElementById('currentPlayer').className = 'text-lg font-bold text-cyan-400 neon-text ml-2';
+            }
+        }
+
+        function showWinner() {
+            const [score1, score2] = gameState.scores;
+            const [name1, name2] = gameState.playerNames;
+            
+            const modal = document.getElementById('winModal');
+            const content = document.getElementById('winContent');
+            const title = document.getElementById('winTitle');
+            const message = document.getElementById('winMessage');
+            const trophy = document.getElementById('trophyEmoji');
+            
+            document.getElementById('finalName1').textContent = name1;
+            document.getElementById('finalName2').textContent = name2;
+            document.getElementById('finalScore1').textContent = score1;
+            document.getElementById('finalScore2').textContent = score2;
+            
+            if (score1 > score2) {
+                content.className = 'text-center p-6 rounded-2xl max-w-sm mx-4 neon-box-pink bg-gradient-to-br from-pink-900/90 to-purple-900/90';
+                title.className = 'text-2xl font-black mb-2 neon-text-pink';
+                title.textContent = `${name1} MENANG!`;
+                message.textContent = 'Luar biasa! Ingatanmu seperti super komputer!';
+                trophy.textContent = '🏆';
+            } else if (score2 > score1) {
+                content.className = 'text-center p-6 rounded-2xl max-w-sm mx-4 neon-box bg-gradient-to-br from-cyan-900/90 to-blue-900/90';
+                title.className = 'text-2xl font-black mb-2 neon-text';
+                title.textContent = `${name2} MENANG!`;
+                message.textContent = 'Keren! Kamu adalah master memori cyber!';
+                trophy.textContent = '🏆';
+            } else {
+                content.className = 'text-center p-6 rounded-2xl max-w-sm mx-4 bg-gradient-to-br from-purple-900/90 to-blue-900/90 border-2 border-purple-400';
+                title.className = 'text-2xl font-black mb-2 text-purple-300';
+                title.textContent = 'SERI!';
+                message.textContent = 'Kedua pemain sama-sama hebat!';
+                trophy.textContent = '🤝';
+            }
+            
+            modal.classList.remove('hidden');
+            createConfetti();
+        }
+
+        function createConfetti() {
+            const colors = ['#00ffff', '#ff00ff', '#00ff88', '#ffff00', '#ff0080'];
+            
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.top = '-20px';
+                    confetti.style.width = Math.random() * 10 + 5 + 'px';
+                    confetti.style.height = confetti.style.width;
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+                    confetti.style.animation = `fall ${Math.random() * 2 + 2}s linear forwards`;
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 4000);
+                }, i * 50);
+            }
+        }
+
+        function playAgain() {
+            document.getElementById('winModal').classList.add('hidden');
+            resetGame();
+        }
+
+        function resetGame() {
+            gameState.scores = [0, 0];
+            gameState.currentPlayer = 1;
+            gameState.matchedPairs = 0;
+            gameState.turnCount = 0;
+            gameState.flippedCards = [];
+            gameState.isLocked = false;
+            
+            gameState.cards = shuffleArray([...icons, ...icons]);
+            
+            updateUI();
+            renderBoard();
+        }
+
+        document.addEventListener('touchstart', function(e) {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(e) {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>

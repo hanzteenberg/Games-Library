@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚡ Click Race - 2 Player</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Poppins:wght@400;600;700&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: #0f0f1a;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .title-text {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        /* Player Zones */
+        .player-zone {
+            transition: all 0.1s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .player-zone::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.1s;
+        }
+
+        .player-zone.flash::before {
+            opacity: 0.3;
+        }
+
+        .p1-zone::before { background: #3b82f6; }
+        .p2-zone::before { background: #ef4444; }
+
+        /* Progress Bar */
+        .progress-track {
+            background: rgba(255,255,255,0.1);
+            border-radius: 9999px;
+            overflow: hidden;
+            height: 40px;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 9999px;
+            transition: width 0.15s ease-out;
+            position: relative;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 50%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.3), transparent);
+            border-radius: 9999px 9999px 0 0;
+        }
+
+        .p1-fill { background: linear-gradient(90deg, #3b82f6, #60a5fa); }
+        .p2-fill { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+        /* Click Button */
+        .click-btn {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.2rem;
+            color: white;
+            position: relative;
+            transition: transform 0.08s ease;
+            outline: none;
+        }
+
+        .click-btn:active {
+            transform: scale(0.92);
+        }
+
+        .click-btn.disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .p1-btn {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            box-shadow: 0 8px 0 #1d4ed8, 0 12px 30px rgba(59,130,246,0.4);
+        }
+        .p1-btn:active {
+            box-shadow: 0 2px 0 #1d4ed8, 0 4px 15px rgba(59,130,246,0.4);
+        }
+
+        .p2-btn {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            box-shadow: 0 8px 0 #b91c1c, 0 12px 30px rgba(239,68,68,0.4);
+        }
+        .p2-btn:active {
+            box-shadow: 0 2px 0 #b91c1c, 0 4px 15px rgba(239,68,68,0.4);
+        }
+
+        /* Countdown Overlay */
+        .overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15,15,26,0.92);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            flex-direction: column;
+        }
+
+        .overlay.hidden { display: none; }
+
+        .countdown-number {
+            font-family: 'Fredoka One', cursive;
+            font-size: 10rem;
+            color: white;
+            text-shadow: 0 0 60px rgba(255,255,255,0.5);
+            animation: countPop 0.6s ease;
+        }
+
+        @keyframes countPop {
+            0% { transform: scale(2); opacity: 0; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .countdown-go {
+            font-family: 'Fredoka One', cursive;
+            font-size: 8rem;
+            background: linear-gradient(90deg, #facc15, #f97316);
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+            animation: goPop 0.5s ease;
+        }
+
+        @keyframes goPop {
+            0% { transform: scale(3) rotate(-10deg); opacity: 0; }
+            60% { transform: scale(1.1) rotate(2deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* Winner animation */
+        .winner-overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 200;
+            background: rgba(15,15,26,0.85);
+        }
+        .winner-overlay.hidden { display: none; }
+
+        .winner-text {
+            font-family: 'Fredoka One', cursive;
+            font-size: 4rem;
+            animation: winnerBounce 0.8s ease;
+        }
+
+        @keyframes winnerBounce {
+            0% { transform: scale(0) rotate(-15deg); }
+            50% { transform: scale(1.2) rotate(5deg); }
+            70% { transform: scale(0.95) rotate(-2deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+
+        /* Click ripple */
+        .ripple {
+            position: absolute;
+            border-radius: 50%;
+            animation: rippleAnim 0.5s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes rippleAnim {
+            0% { transform: scale(0); opacity: 0.6; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+        /* Floating +1 */
+        .float-plus {
+            position: absolute;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.5rem;
+            pointer-events: none;
+            animation: floatUp 0.7s ease-out forwards;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-80px) scale(0.5); opacity: 0; }
+        }
+
+        /* Confetti */
+        .confetti-piece {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 300;
+            animation: confettiFall linear forwards;
+        }
+
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Sparkle on key hint */
+        .key-hint {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            font-family: 'Fredoka One', cursive;
+            font-size: 1.4rem;
+            margin-top: 10px;
+        }
+
+        .p1-key { background: rgba(59,130,246,0.3); border: 2px solid #3b82f6; color: #93c5fd; }
+        .p2-key { background: rgba(239,68,68,0.3); border: 2px solid #ef4444; color: #fca5a5; }
+
+        /* CPS counter */
+        .cps-display {
+            font-family: 'Fredoka One', cursive;
+            font-size: 1rem;
+            opacity: 0.7;
+        }
+
+        /* Pulse ring on button */
+        .pulse-ring {
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            animation: pulseRing 1s ease-out infinite;
+        }
+
+        .p1-ring { border: 3px solid #3b82f6; }
+        .p2-ring { border: 3px solid #ef4444; }
+
+        @keyframes pulseRing {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        /* Shake animation for false start */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-6px); }
+            80% { transform: translateX(6px); }
+        }
+
+        .shake { animation: shake 0.4s ease; }
+
+        .settings-panel {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+
+    <!-- Top Bar -->
+    <div class="flex items-center justify-between px-6 py-3 bg-black/30 border-b border-white/10 z-10">
+        <div class="flex items-center gap-3">
+            <span class="title-text text-2xl text-white">⚡ Click Race</span>
+            <span class="text-xs text-white/40 mt-1">2 PLAYER</span>
+        </div>
+        <div class="flex items-center gap-4">
+            <div class="text-sm text-blue-400 title-text">
+                P1: <span id="p1-wins">0</span> 🏆
+            </div>
+            <div class="text-xs text-white/30">|</div>
+            <div class="text-sm text-red-400 title-text">
+                P2: <span id="p2-wins">0</span> 🏆
+            </div>
+            <div class="text-xs text-white/30">|</div>
+            <span class="text-xs text-white/50">Target: <span id="target-display">30</span> clicks</span>
+        </div>
+    </div>
+
+    <!-- Main Game Area -->
+    <div class="flex flex-1 relative">
+        <!-- Player 1 -->
+        <div id="p1-zone" class="player-zone p1-zone flex-1 flex flex-col items-center justify-center gap-6 bg-gradient-to-br from-blue-950/40 to-transparent border-r border-white/5">
+            <div class="text-blue-400 title-text text-2xl tracking-wider">PLAYER 1</div>
+            
+            <div class="w-3/4 max-w-xs">
+                <div class="flex justify-between mb-2">
+                    <span id="p1-count" class="title-text text-3xl text-blue-300">0</span>
+                    <span id="p1-cps" class="cps-display text-blue-300 self-end">0.0 CPS</span>
+                </div>
+                <div class="progress-track">
+                    <div id="p1-bar" class="progress-fill p1-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="relative flex items-center justify-center">
+                <div class="pulse-ring p1-ring" id="p1-pulse"></div>
+                <button id="p1-btn" class="click-btn p1-btn disabled" onclick="handleClick(1, event)">
+                    CLICK!
+                </button>
+            </div>
+
+            <div class="flex flex-col items-center gap-1">
+                <span class="text-xs text-white/40">or press</span>
+                <div class="key-hint p1-key">Q</div>
+            </div>
+        </div>
+
+        <!-- Divider -->
+        <div class="absolute left-1/2 top-0 bottom-0 w-px bg-white/10 z-10 flex items-center justify-center" style="transform: translateX(-50%);">
+            <div class="bg-gray-800 border border-white/20 rounded-full w-12 h-12 flex items-center justify-center title-text text-white/60 text-lg">
+                VS
+            </div>
+        </div>
+
+        <!-- Player 2 -->
+        <div id="p2-zone" class="player-zone p2-zone flex-1 flex flex-col items-center justify-center gap-6 bg-gradient-to-bl from-red-950/40 to-transparent">
+            <div class="text-red-400 title-text text-2xl tracking-wider">PLAYER 2</div>
+            
+            <div class="w-3/4 max-w-xs">
+                <div class="flex justify-between mb-2">
+                    <span id="p2-count" class="title-text text-3xl text-red-300">0</span>
+                    <span id="p2-cps" class="cps-display text-red-300 self-end">0.0 CPS</span>
+                </div>
+                <div class="progress-track">
+                    <div id="p2-bar" class="progress-fill p2-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="relative flex items-center justify-center">
+                <div class="pulse-ring p2-ring" id="p2-pulse"></div>
+                <button id="p2-btn" class="click-btn p2-btn disabled" onclick="handleClick(2, event)">
+                    CLICK!
+                </button>
+            </div>
+
+            <div class="flex flex-col items-center gap-1">
+                <span class="text-xs text-white/40">or press</span>
+                <div class="key-hint p2-key">P</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start / Menu Overlay -->
+    <div id="menu-overlay" class="overlay">
+        <div class="text-center">
+            <div class="title-text text-6xl text-white mb-2">⚡ Click Race</div>
+            <div class="text-white/50 text-lg mb-10">2 Player Battle</div>
+
+            <div class="settings-panel p-6 mb-8 inline-block text-left">
+                <div class="text-white/70 text-sm mb-3 title-text">SETTINGS</div>
+                <div class="flex items-center gap-4 mb-3">
+                    <label class="text-white/60 text-sm w-28">Target Clicks:</label>
+                    <input id="target-input" type="range" min="10" max="100" value="30" step="5"
+                        class="accent-yellow-400 w-40" oninput="updateTargetDisplay()">
+                    <span id="target-value" class="text-yellow-400 title-text text-lg w-10">30</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <label class="text-white/60 text-sm w-28">Sound FX:</label>
+                    <button id="sound-toggle" onclick="toggleSound()" class="text-sm px-3 py-1 rounded-full bg-green-500/20 text-green-400 border border-green-500/40">ON</button>
+                </div>
+            </div>
+
+            <div>
+                <button onclick="startGame()" class="click-btn title-text" style="width:220px;height:70px;border-radius:20px;background:linear-gradient(135deg,#f59e0b,#f97316);box-shadow:0 6px 0 #c2410c,0 10px 25px rgba(249,115,22,0.4);font-size:1.5rem;">
+                    START GAME
+                </button>
+            </div>
+
+            <div class="mt-6 text-white/30 text-xs">
+                Player 1: Click or press <span class="text-blue-400 font-bold">Q</span> &nbsp;|&nbsp; Player 2: Click or press <span class="text-red-400 font-bold">P</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Countdown Overlay -->
+    <div id="countdown-overlay" class="overlay hidden">
+        <div id="countdown-text" class="countdown-number">3</div>
+    </div>
+
+    <!-- Winner Overlay -->
+    <div id="winner-overlay" class="winner-overlay hidden">
+        <div id="winner-emoji" class="text-8xl mb-4">🏆</div>
+        <div id="winner-text" class="winner-text text-white">PLAYER 1 WINS!</div>
+        <div id="winner-stats" class="text-white/50 text-sm mt-3 mb-8"></div>
+        <div class="flex gap-4">
+            <button onclick="startGame()" class="click-btn title-text" style="width:200px;height:60px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#f97316);box-shadow:0 5px 0 #c2410c;font-size:1.1rem;">
+                REMATCH
+            </button>
+            <button onclick="backToMenu()" class="click-btn title-text" style="width:160px;height:60px;border-radius:16px;background:linear-gradient(135deg,#6b7280,#4b5563);box-shadow:0 5px 0 #374151;font-size:1rem;">
+                MENU
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // ===== GAME STATE =====
+        let gameState = 'menu'; // menu, countdown, playing, finished
+        let targetClicks = 30;
+        let soundEnabled = true;
+
+        let p1 = { clicks: 0, startTime: 0, wins: 0 };
+        let p2 = { clicks: 0, startTime: 0, wins: 0 };
+
+        // ===== AUDIO (Web Audio API - no external files) =====
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(freq, type = 'square', duration = 0.08, vol = 0.15) {
+            if (!soundEnabled) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch(e) {}
+        }
+
+        function playClickSound(player) {
+            const base = player === 1 ? 600 : 500;
+            const freq = base + Math.random() * 200;
+            playSound(freq, 'square', 0.06, 0.1);
+        }
+
+        function playCountdownSound() { playSound(440, 'sine', 0.2, 0.2); }
+        function playGoSound() { playSound(880, 'sine', 0.4, 0.25); }
+        function playWinSound() {
+            playSound(523, 'sine', 0.15, 0.2);
+            setTimeout(() => playSound(659, 'sine', 0.15, 0.2), 150);
+            setTimeout(() => playSound(784, 'sine', 0.15, 0.2), 300);
+            setTimeout(() => playSound(1047, 'sine', 0.4, 0.25), 450);
+        }
+
+        // ===== DOM REFS =====
+        const els = {
+            menuOverlay: document.getElementById('menu-overlay'),
+            countdownOverlay: document.getElementById('countdown-overlay'),
+            countdownText: document.getElementById('countdown-text'),
+            winnerOverlay: document.getElementById('winner-overlay'),
+            winnerText: document.getElementById('winner-text'),
+            winnerEmoji: document.getElementById('winner-emoji'),
+            winnerStats: document.getElementById('winner-stats'),
+            p1Btn: document.getElementById('p1-btn'),
+            p2Btn: document.getElementById('p2-btn'),
+            p1Count: document.getElementById('p1-count'),
+            p2Count: document.getElementById('p2-count'),
+            p1Bar: document.getElementById('p1-bar'),
+            p2Bar: document.getElementById('p2-bar'),
+            p1Zone: document.getElementById('p1-zone'),
+            p2Zone: document.getElementById('p2-zone'),
+            p1Cps: document.getElementById('p1-cps'),
+            p2Cps: document.getElementById('p2-cps'),
+            p1Wins: document.getElementById('p1-wins'),
+            p2Wins: document.getElementById('p2-wins'),
+            p1Pulse: document.getElementById('p1-pulse'),
+            p2Pulse: document.getElementById('p2-pulse'),
+            targetDisplay: document.getElementById('target-display'),
+            targetInput: document.getElementById('target-input'),
+            targetValue: document.getElementById('target-value'),
+        };
+
+        // ===== SETTINGS =====
+        function updateTargetDisplay() {
+            const val = els.targetInput.value;
+            els.targetValue.textContent = val;
+            els.targetDisplay.textContent = val;
+            targetClicks = parseInt(val);
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('sound-toggle');
+            if (soundEnabled) {
+                btn.textContent = 'ON';
+                btn.className = 'text-sm px-3 py-1 rounded-full bg-green-500/20 text-green-400 border border-green-500/40';
+            } else {
+                btn.textContent = 'OFF';
+                btn.className = 'text-sm px-3 py-1 rounded-full bg-red-500/20 text-red-400 border border-red-500/40';
+            }
+        }
+
+        // ===== GAME FLOW =====
+        function startGame() {
+            audioCtx.resume();
+            // Reset
+            p1.clicks = 0;
+            p2.clicks = 0;
+            p1.startTime = 0;
+            p2.startTime = 0;
+            els.p1Count.textContent = '0';
+            els.p2Count.textContent = '0';
+            els.p1Bar.style.width = '0%';
+            els.p2Bar.style.width = '0%';
+            els.p1Cps.textContent = '0.0 CPS';
+            els.p2Cps.textContent = '0.0 CPS';
+            els.p1Btn.classList.add('disabled');
+            els.p2Btn.classList.add('disabled');
+            els.p1Pulse.style.display = 'none';
+            els.p2Pulse.style.display = 'none';
+
+            // Hide others, show countdown
+            els.menuOverlay.classList.add('hidden');
+            els.winnerOverlay.classList.add('hidden');
+            els.countdownOverlay.classList.remove('hidden');
+
+            gameState = 'countdown';
+            runCountdown();
+        }
+
+        function runCountdown() {
+            let count = 3;
+            els.countdownText.textContent = count;
+            els.countdownText.className = 'countdown-number';
+            playCountdownSound();
+
+            const interval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    els.countdownText.textContent = count;
+                    // Re-trigger animation
+                    els.countdownText.className = '';
+                    void els.countdownText.offsetWidth;
+                    els.countdownText.className = 'countdown-number';
+                    playCountdownSound();
+                } else if (count === 0) {
+                    els.countdownText.textContent = 'GO!';
+                    els.countdownText.className = 'countdown-go';
+                    playGoSound();
+                } else {
+                    clearInterval(interval);
+                    els.countdownOverlay.classList.add('hidden');
+                    gameState = 'playing';
+                    els.p1Btn.classList.remove('disabled');
+                    els.p2Btn.classList.remove('disabled');
+                    els.p1Pulse.style.display = '';
+                    els.p2Pulse.style.display = '';
+                    const now = Date.now();
+                    p1.startTime = now;
+                    p2.startTime = now;
+                    updateCPS();
+                }
+            }, 800);
+        }
+
+        // ===== CLICK HANDLING =====
+        function handleClick(player, event) {
+            if (gameState !== 'playing') return;
+
+            const p = player === 1 ? p1 : p2;
+            p.clicks++;
+
+            // Update display
+            const countEl = player === 1 ? els.p1Count : els.p2Count;
+            const barEl = player === 1 ? els.p1Bar : els.p2Bar;
+            const zoneEl = player === 1 ? els.p1Zone : els.p2Zone;
+            const btnEl = player === 1 ? els.p1Btn : els.p2Btn;
+
+            countEl.textContent = p.clicks;
+            const pct = Math.min((p.clicks / targetClicks) * 100, 100);
+            barEl.style.width = pct + '%';
+
+            // Sound
+            playClickSound(player);
+
+            // Flash effect
+            zoneEl.classList.add('flash');
+            setTimeout(() => zoneEl.classList.remove('flash'), 80);
+
+            // Float +1
+            spawnFloatPlus(btnEl, player);
+
+            // Check win
+            if (p.clicks >= targetClicks) {
+                finishGame(player);
+            }
+        }
+
+        function spawnFloatPlus(btnEl, player) {
+            const plus = document.createElement('div');
+            plus.className = 'float-plus';
+            plus.textContent = '+1';
+            plus.style.color = player === 1 ? '#93c5fd' : '#fca5a5';
+            plus.style.left = (Math.random() * 120 + 30) + 'px';
+            plus.style.top = (Math.random() * 40 + 60) + 'px';
+            btnEl.parentElement.appendChild(plus);
+            setTimeout(() => plus.remove(), 700);
+        }
+
+        // ===== CPS TRACKING =====
+        let cpsInterval;
+        function updateCPS() {
+            if (cpsInterval) clearInterval(cpsInterval);
+            cpsInterval = setInterval(() => {
+                if (gameState !== 'playing') { clearInterval(cpsInterval); return; }
+                const now = Date.now();
+                const t1 = (now - p1.startTime) / 1000;
+                const t2 = (now - p2.startTime) / 1000;
+                els.p1Cps.textContent = (t1 > 0 ? (p1.clicks / t1).toFixed(1) : '0.0') + ' CPS';
+                els.p2Cps.textContent = (t2 > 0 ? (p2.clicks / t2).toFixed(1) : '0.0') + ' CPS';
+            }, 200);
+        }
+
+        // ===== FINISH =====
+        function finishGame(winner) {
+            gameState = 'finished';
+            els.p1Btn.classList.add('disabled');
+            els.p2Btn.classList.add('disabled');
+            els.p1Pulse.style.display = 'none';
+            els.p2Pulse.style.display = 'none';
+
+            const loser = winner === 1 ? 2 : 1;
+            const wp = winner === 1 ? p1 : p2;
+            const lp = winner === 1 ? p2 : p1;
+
+            // Update wins
+            wp.wins++;
+            els.p1Wins.textContent = p1.wins;
+            els.p2Wins.textContent = p2.wins;
+
+            const elapsed = ((Date.now() - wp.startTime) / 1000).toFixed(2);
+            const cps = (wp.clicks / parseFloat(elapsed)).toFixed(1);
+
+            // Show winner overlay
+            setTimeout(() => {
+                playWinSound();
+                const color = winner === 1 ? '#60a5fa' : '#f87171';
+                els.winnerText.textContent = `PLAYER ${winner} WINS!`;
+                els.winnerText.style.color = color;
+                els.winnerEmoji.textContent = '🏆';
+                els.winnerStats.innerHTML = `
+                    ⏱ Time: <strong>${elapsed}s</strong> &nbsp;|&nbsp;
+                    ⚡ CPS: <strong>${cps}</strong> &nbsp;|&nbsp;
+                    Player ${loser}: <strong>${lp.clicks}</strong> clicks
+                `;
+
+                // Re-trigger animation
+                els.winnerText.className = '';
+                void els.winnerText.offsetWidth;
+                els.winnerText.className = 'winner-text';
+
+                els.winnerOverlay.classList.remove('hidden');
+                spawnConfetti(winner);
+            }, 300);
+        }
+
+        function backToMenu() {
+            els.winnerOverlay.classList.add('hidden');
+            els.menuOverlay.classList.remove('hidden');
+            gameState = 'menu';
+        }
+
+        // ===== CONFETTI =====
+        function spawnConfetti(winner) {
+            const colors = winner === 1
+                ? ['#3b82f6', '#60a5fa', '#93c5fd', '#facc15', '#ffffff']
+                : ['#ef4444', '#f87171', '#fca5a5', '#facc15', '#ffffff'];
+
+            for (let i = 0; i < 80; i++) {
+                setTimeout(() => {
+                    const el = document.createElement('div');
+                    el.className = 'confetti-piece';
+                    el.style.left = Math.random() * 100 + 'vw';
+                    el.style.top = '-20px';
+                    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    el.style.width = (Math.random() * 10 + 5) + 'px';
+                    el.style.height = (Math.random() * 10 + 5) + 'px';
+                    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+                    el.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+                    el.style.animationDelay = '0s';
+                    document.body.appendChild(el);
+                    setTimeout(() => el.remove(), 4000);
+                }, i * 30);
+            }
+        }
+
+        // ===== KEYBOARD INPUT =====
+        const keyState = {};
+        document.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if (keyState[key]) return; // prevent key repeat
+            keyState[key] = true;
+
+            if (key === 'q') {
+                handleClick(1, null);
+                els.p1Btn.classList.add('active');
+                simulateBtnPress(els.p1Btn);
+            }
+            if (key === 'p') {
+                handleClick(2, null);
+                els.p2Btn.classList.add('active');
+                simulateBtnPress(els.p2Btn);
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            const key = e.key.toLowerCase();
+            keyState[key] = false;
+        });
+
+        function simulateBtnPress(btn) {
+            btn.style.transform = 'scale(0.92)';
+            if (btn.classList.contains('p1-btn')) {
+                btn.style.boxShadow = '0 2px 0 #1d4ed8, 0 4px 15px rgba(59,130,246,0.4)';
+            } else {
+                btn.style.boxShadow = '0 2px 0 #b91c1c, 0 4px 15px rgba(239,68,68,0.4)';
+            }
+            setTimeout(() => {
+                btn.style.transform = '';
+                btn.style.boxShadow = '';
+            }, 80);
+        }
+
+        // Prevent spacebar / enter from triggering focused buttons
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+                if (e.target.tagName === 'BUTTON') e.preventDefault();
+            }
+        });
+
+        // Touch support - prevent double tap zoom
+        document.addEventListener('touchend', (e) => {
+            if (e.target.classList.contains('click-btn')) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+    </script>
+</body>
+</html>

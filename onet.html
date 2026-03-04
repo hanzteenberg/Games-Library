@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Onet Game</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      min-height: 100vh;
+      font-family: 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 10px;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      color: #fff;
+      font-size: 2.2rem;
+      letter-spacing: 4px;
+      text-shadow: 0 0 20px #a78bfa, 0 0 40px #7c3aed;
+      margin: 10px 0 4px;
+    }
+
+    .subtitle {
+      color: #c4b5fd;
+      font-size: 0.85rem;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    /* HUD */
+    .hud {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .hud-box {
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(167,139,250,0.4);
+      border-radius: 12px;
+      padding: 6px 18px;
+      text-align: center;
+      min-width: 90px;
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-label {
+      color: #c4b5fd;
+      font-size: 0.65rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      color: #fff;
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    #timer-value { color: #fbbf24; }
+    #timer-value.danger { color: #f87171; animation: pulse 0.5s infinite; }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      transition: all 0.2s;
+    }
+
+    #btn-new {
+      background: linear-gradient(135deg, #7c3aed, #a78bfa);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(124,58,237,0.5);
+    }
+    #btn-new:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(124,58,237,0.7); }
+
+    #btn-hint {
+      background: linear-gradient(135deg, #0891b2, #22d3ee);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(8,145,178,0.4);
+    }
+    #btn-hint:hover { transform: translateY(-2px); }
+
+    #btn-shuffle {
+      background: linear-gradient(135deg, #d97706, #fbbf24);
+      color: #fff;
+      box-shadow: 0 4px 15px rgba(217,119,6,0.4);
+    }
+    #btn-shuffle:hover { transform: translateY(-2px); }
+
+    /* Board */
+    #board-wrap {
+      position: relative;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(167,139,250,0.25);
+      border-radius: 16px;
+      padding: 10px;
+      backdrop-filter: blur(4px);
+    }
+
+    #board {
+      display: grid;
+      gap: 4px;
+      position: relative;
+    }
+
+    /* SVG path overlay */
+    #path-svg {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Tile */
+    .tile {
+      width: 56px;
+      height: 56px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+      transition: transform 0.12s, box-shadow 0.12s, opacity 0.15s;
+      background: linear-gradient(145deg, #2e2060, #1a1040);
+      border: 1.5px solid rgba(167,139,250,0.35);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    .tile:hover:not(.empty):not(.removed) {
+      transform: translateY(-3px) scale(1.06);
+      box-shadow: 0 6px 18px rgba(124,58,237,0.55);
+      border-color: #a78bfa;
+    }
+
+    .tile.selected {
+      border-color: #fbbf24;
+      box-shadow: 0 0 0 3px rgba(251,191,36,0.5), 0 6px 18px rgba(251,191,36,0.3);
+      transform: translateY(-3px) scale(1.06);
+      background: linear-gradient(145deg, #3b2f80, #241760);
+    }
+
+    .tile.hint {
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34,211,238,0.5), 0 6px 18px rgba(34,211,238,0.3);
+      animation: hintPulse 0.7s infinite alternate;
+    }
+
+    @keyframes hintPulse {
+      from { box-shadow: 0 0 0 2px rgba(34,211,238,0.4); }
+      to   { box-shadow: 0 0 0 5px rgba(34,211,238,0.7), 0 6px 20px rgba(34,211,238,0.4); }
+    }
+
+    .tile.removed {
+      opacity: 0;
+      transform: scale(0.6);
+      pointer-events: none;
+      transition: opacity 0.35s, transform 0.35s;
+    }
+
+    .tile.empty {
+      background: transparent;
+      border-color: transparent;
+      box-shadow: none;
+      cursor: default;
+    }
+
+    /* Line path animation */
+    .match-path {
+      stroke: #fbbf24;
+      stroke-width: 3;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 2000;
+      stroke-dashoffset: 2000;
+      animation: drawLine 0.35s ease forwards;
+      filter: drop-shadow(0 0 6px #fbbf24);
+    }
+
+    @keyframes drawLine {
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Overlay screens */
+    .overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      backdrop-filter: blur(6px);
+    }
+
+    .overlay.show { display: flex; }
+
+    .overlay-box {
+      background: linear-gradient(145deg, #1e1648, #2e2060);
+      border: 1px solid rgba(167,139,250,0.5);
+      border-radius: 20px;
+      padding: 36px 48px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+      animation: popIn 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.6); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+
+    .overlay-title {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 8px;
+      text-shadow: 0 0 20px currentColor;
+    }
+
+    .overlay-sub {
+      color: #c4b5fd;
+      font-size: 1rem;
+      margin-bottom: 24px;
+    }
+
+    .overlay-score {
+      font-size: 1.4rem;
+      color: #fbbf24;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .overlay-btn {
+      background: linear-gradient(135deg, #7c3aed, #a78bfa);
+      color: #fff;
+      padding: 12px 32px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 12px;
+      border: none;
+      cursor: pointer;
+      box-shadow: 0 4px 20px rgba(124,58,237,0.5);
+      transition: transform 0.2s;
+    }
+    .overlay-btn:hover { transform: scale(1.05); }
+
+    /* Combo popup */
+    .combo-popup {
+      position: fixed;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #fbbf24;
+      text-shadow: 0 0 20px #fbbf24;
+      pointer-events: none;
+      z-index: 200;
+      animation: floatUp 0.9s ease forwards;
+    }
+
+    @keyframes floatUp {
+      0%   { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-70px) scale(1.5); }
+    }
+
+    /* Level badge */
+    .level-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #7c3aed, #c026d3);
+      color: #fff;
+      border-radius: 20px;
+      padding: 2px 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    /* Responsive */
+    @media (max-width: 520px) {
+      .tile { width: 44px; height: 44px; font-size: 1.25rem; border-radius: 8px; }
+      h1 { font-size: 1.6rem; }
+    }
+    @media (max-width: 380px) {
+      .tile { width: 36px; height: 36px; font-size: 1rem; border-radius: 6px; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>⛩️ ONET</h1>
+  <div class="subtitle">MAHJONG CONNECT</div>
+
+  <div class="hud">
+    <div class="hud-box">
+      <div class="hud-label">Level</div>
+      <div class="hud-value" id="level-value">1</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">Score</div>
+      <div class="hud-value" id="score-value">0</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">Pairs</div>
+      <div class="hud-value" id="pairs-value">0</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">Time</div>
+      <div class="hud-value" id="timer-value">60</div>
+    </div>
+    <div class="hud-box">
+      <div class="hud-label">Hint</div>
+      <div class="hud-value" id="hint-value">3</div>
+    </div>
+  </div>
+
+  <div class="btn-row">
+    <button id="btn-new">🎮 New Game</button>
+    <button id="btn-hint">💡 Hint</button>
+    <button id="btn-shuffle">🔀 Shuffle</button>
+  </div>
+
+  <div id="board-wrap">
+    <canvas id="path-svg" style="position:absolute;top:0;left:0;pointer-events:none;z-index:10;"></canvas>
+    <div id="board"></div>
+  </div>
+
+  <!-- Win Overlay -->
+  <div class="overlay" id="win-overlay">
+    <div class="overlay-box">
+      <div class="overlay-title" style="color:#fbbf24">🏆 Level Clear!</div>
+      <div class="overlay-sub">Lanjut ke level berikutnya?</div>
+      <div class="overlay-score" id="win-score"></div>
+      <button class="overlay-btn" id="btn-next-level">▶ Next Level</button>
+    </div>
+  </div>
+
+  <!-- Lose Overlay -->
+  <div class="overlay" id="lose-overlay">
+    <div class="overlay-box">
+      <div class="overlay-title" style="color:#f87171">💀 Game Over</div>
+      <div class="overlay-sub">Waktu habis! Coba lagi?</div>
+      <div class="overlay-score" id="lose-score"></div>
+      <button class="overlay-btn" id="btn-retry">🔄 Retry</button>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    // =====================
+    // CONFIG
+    // =====================
+    const EMOJIS = ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦','🦆','🦅','🦉','🦇','🐺','🐗','🐴','🦄','🐝','🐛','🦋','🐌','🐞','🐜','🦟','🦗','🕷','🦂','🐢','🐍','🦎','🦖','🦕','🐙','🦑','🦐','🦞','🦀','🐡','🐠','🐟','🐬'];
+
+    const LEVELS = [
+      { cols: 6,  rows: 4,  time: 90,  pairs: 12 },
+      { cols: 8,  rows: 4,  time: 100, pairs: 16 },
+      { cols: 8,  rows: 6,  time: 120, pairs: 24 },
+      { cols: 10, rows: 6,  time: 140, pairs: 30 },
+      { cols: 10, rows: 8,  time: 160, pairs: 40 },
+      { cols: 12, rows: 8,  time: 180, pairs: 48 },
+    ];
+
+    // =====================
+    // STATE
+    // =====================
+    let level = 0, score = 0, hintsLeft = 3;
+    let cols, rows, timeLeft, timerInterval;
+    let board = []; // board[r][c] = emoji or null
+    let selected = null;
+    let busy = false;
+    let combo = 0;
+
+    // =====================
+    // ELEMENTS
+    // =====================
+    const boardEl    = document.getElementById('board');
+    const canvas     = document.getElementById('path-svg');
+    const ctx        = canvas.getContext('2d');
+    const scoreEl    = document.getElementById('score-value');
+    const pairsEl    = document.getElementById('pairs-value');
+    const timerEl    = document.getElementById('timer-value');
+    const levelEl    = document.getElementById('level-value');
+    const hintEl     = document.getElementById('hint-value');
+    const winOverlay = document.getElementById('win-overlay');
+    const loseOverlay= document.getElementById('lose-overlay');
+
+    document.getElementById('btn-new').onclick       = () => startGame(0);
+    document.getElementById('btn-hint').onclick      = doHint;
+    document.getElementById('btn-shuffle').onclick   = doShuffle;
+    document.getElementById('btn-next-level').onclick= () => startGame(level + 1);
+    document.getElementById('btn-retry').onclick     = () => startGame(level);
+
+    // =====================
+    // INIT
+    // =====================
+    startGame(0);
+
+    function startGame(lvl) {
+      level = Math.min(lvl, LEVELS.length - 1);
+      hintsLeft = 3;
+      combo = 0;
+      selected = null;
+      busy = false;
+      winOverlay.classList.remove('show');
+      loseOverlay.classList.remove('show');
+
+      const cfg = LEVELS[level];
+      cols = cfg.cols + 2; // +2 border (empty columns)
+      rows = cfg.rows + 2; // +2 border (empty rows)
+      timeLeft = cfg.time;
+
+      levelEl.textContent = level + 1;
+      hintEl.textContent  = hintsLeft;
+      updateScore();
+
+      generateBoard(cfg);
+      renderBoard();
+      startTimer();
+    }
+
+    // =====================
+    // BOARD GENERATION
+    // =====================
+    function generateBoard(cfg) {
+      const inner_cols = cfg.cols;
+      const inner_rows = cfg.rows;
+      const totalPairs = cfg.pairs;
+
+      // Pick emojis
+      const pool = shuffle([...EMOJIS]).slice(0, totalPairs);
+      let tiles = [];
+      pool.forEach(e => { tiles.push(e); tiles.push(e); });
+      tiles = shuffle(tiles);
+
+      // Init board with nulls (border = null)
+      board = [];
+      for (let r = 0; r < rows; r++) {
+        board[r] = [];
+        for (let c = 0; c < cols; c++) board[r][c] = null;
+      }
+
+      // Fill inner
+      let idx = 0;
+      for (let r = 1; r <= inner_rows; r++) {
+        for (let c = 1; c <= inner_cols; c++) {
+          board[r][c] = tiles[idx++];
+        }
+      }
+    }
+
+    // =====================
+    // RENDER
+    // =====================
+    function renderBoard() {
+      const TILE_SIZE = getTileSize();
+      const GAP = 4;
+
+      boardEl.style.gridTemplateColumns = `repeat(${cols}, ${TILE_SIZE}px)`;
+      boardEl.style.gridTemplateRows    = `repeat(${rows}, ${TILE_SIZE}px)`;
+      boardEl.innerHTML = '';
+
+      const totalW = cols * (TILE_SIZE + GAP) - GAP;
+      const totalH = rows * (TILE_SIZE + GAP) - GAP;
+      canvas.width  = totalW + 20;
+      canvas.height = totalH + 20;
+      canvas.style.left = '-10px';
+      canvas.style.top  = '-10px';
+      canvas.style.width  = (totalW + 20) + 'px';
+      canvas.style.height = (totalH + 20) + 'px';
+
+      let pairCount = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const tile = document.createElement('div');
+          tile.className = 'tile';
+          tile.dataset.r = r;
+          tile.dataset.c = c;
+          const val = board[r][c];
+          if (!val) {
+            tile.classList.add('empty');
+          } else {
+            tile.textContent = val;
+            pairCount++;
+            tile.addEventListener('click', onTileClick);
+          }
+          boardEl.appendChild(tile);
+        }
+      }
+      pairsEl.textContent = pairCount / 2;
+      clearCanvas();
+    }
+
+    function getTileSize() {
+      const maxW = Math.min(window.innerWidth - 40, 700);
+      const maxH = window.innerHeight - 260;
+      const byW = Math.floor((maxW - (cols - 1) * 4) / cols);
+      const byH = Math.floor((maxH - (rows - 1) * 4) / rows);
+      return Math.max(30, Math.min(56, byW, byH));
+    }
+
+    function getTileEl(r, c) {
+      return boardEl.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+    }
+
+    function updatePairsDisplay() {
+      let count = 0;
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+          if (board[r][c]) count++;
+      pairsEl.textContent = count / 2;
+    }
+
+    function updateScore() {
+      scoreEl.textContent = score;
+    }
+
+    // =====================
+    // TILE CLICK
+    // =====================
+    function onTileClick(e) {
+      if (busy) return;
+      const r = parseInt(e.currentTarget.dataset.r);
+      const c = parseInt(e.currentTarget.dataset.c);
+      if (!board[r][c]) return;
+
+      const el = getTileEl(r, c);
+
+      // Deselect hint
+      clearHintHighlight();
+
+      if (!selected) {
+        selected = { r, c };
+        el.classList.add('selected');
+        return;
+      }
+
+      const pr = selected.r, pc = selected.c;
+      if (pr === r && pc === c) {
+        el.classList.remove('selected');
+        selected = null;
+        return;
+      }
+
+      if (board[pr][pc] !== board[r][c]) {
+        // Not same emoji
+        getTileEl(pr, pc).classList.remove('selected');
+        selected = { r, c };
+        el.classList.add('selected');
+        return;
+      }
+
+      // Same emoji - find path
+      const path = findPath(pr, pc, r, c);
+      if (!path) {
+        getTileEl(pr, pc).classList.remove('selected');
+        selected = { r, c };
+        el.classList.add('selected');
+        return;
+      }
+
+      // Match!
+      busy = true;
+      combo++;
+      const pts = 100 * combo + (timeLeft * 2);
+      score += pts;
+      updateScore();
+
+      getTileEl(pr, pc).classList.remove('selected');
+      drawPath(path);
+      showComboPopup(pts, el);
+
+      setTimeout(() => {
+        board[pr][pc] = null;
+        board[r][c]   = null;
+        getTileEl(pr, pc).classList.add('removed');
+        getTileEl(r, c).classList.add('removed');
+
+        setTimeout(() => {
+          getTileEl(pr, pc).classList.add('empty');
+          getTileEl(pr, pc).textContent = '';
+          getTileEl(pr, pc).removeEventListener('click', onTileClick);
+          getTileEl(r, c).classList.add('empty');
+          getTileEl(r, c).textContent = '';
+          getTileEl(r, c).removeEventListener('click', onTileClick);
+          clearCanvas();
+          updatePairsDisplay();
+          selected = null;
+          busy = false;
+
+          if (isWin()) {
+            clearInterval(timerInterval);
+            setTimeout(showWin, 400);
+          } else if (!hasMoves()) {
+            doShuffle();
+          }
+        }, 360);
+      }, 350);
+    }
+
+    // =====================
+    // PATH FINDING (max 2 turns)
+    // =====================
+    function isPassable(r, c) {
+      if (r < 0 || r >= rows || c < 0 || c >= cols) return false;
+      return !board[r][c];
+    }
+
+    function findPath(r1, c1, r2, c2) {
+      // Direct line (0 turns)
+      if (r1 === r2) {
+        const minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+        let ok = true;
+        for (let c = minC + 1; c < maxC; c++) if (board[r1][c]) { ok = false; break; }
+        if (ok) return [{ r: r1, c: c1 }, { r: r2, c: c2 }];
+      }
+      if (c1 === c2) {
+        const minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+        let ok = true;
+        for (let r = minR + 1; r < maxR; r++) if (board[r][c1]) { ok = false; break; }
+        if (ok) return [{ r: r1, c: c1 }, { r: r2, c: c2 }];
+      }
+
+      // 1 turn - L shape
+      // Corner (r1, c2)
+      if (isPassable(r1, c2) || (r1 === r2 && c1 === c2)) {
+        const corner = { r: r1, c: c2 };
+        if (lineClear(r1, c1, r1, c2) && lineClear(r1, c2, r2, c2)) {
+          return [{ r: r1, c: c1 }, corner, { r: r2, c: c2 }];
+        }
+      }
+      // Corner (r2, c1)
+      if (isPassable(r2, c1)) {
+        const corner = { r: r2, c: c1 };
+        if (lineClear(r1, c1, r2, c1) && lineClear(r2, c1, r2, c2)) {
+          return [{ r: r1, c: c1 }, corner, { r: r2, c: c2 }];
+        }
+      }
+
+      // 2 turns - U shape (scan rows and cols)
+      // Scan rows
+      for (let r = 0; r < rows; r++) {
+        if (r === r1 || r === r2) continue;
+        if (isPassable(r, c1) && isPassable(r, c2) &&
+            lineClear(r1, c1, r, c1) && lineClear(r, c1, r, c2) && lineClear(r, c2, r2, c2)) {
+          return [{ r: r1, c: c1 }, { r: r, c: c1 }, { r: r, c: c2 }, { r: r2, c: c2 }];
+        }
+      }
+      // Scan cols
+      for (let c = 0; c < cols; c++) {
+        if (c === c1 || c === c2) continue;
+        if (isPassable(r1, c) && isPassable(r2, c) &&
+            lineClear(r1, c1, r1, c) && lineClear(r1, c, r2, c) && lineClear(r2, c, r2, c2)) {
+          return [{ r: r1, c: c1 }, { r: r1, c: c }, { r: r2, c: c }, { r: r2, c: c2 }];
+        }
+      }
+
+      return null;
+    }
+
+    function lineClear(r1, c1, r2, c2) {
+      // assumes same row or col
+      if (r1 === r2) {
+        const minC = Math.min(c1, c2), maxC = Math.max(c1, c2);
+        for (let c = minC + 1; c < maxC; c++) if (board[r1][c]) return false;
+        return true;
+      }
+      if (c1 === c2) {
+        const minR = Math.min(r1, r2), maxR = Math.max(r1, r2);
+        for (let r = minR + 1; r < maxR; r++) if (board[r][c1]) return false;
+        return true;
+      }
+      return false;
+    }
+
+    // =====================
+    // DRAW PATH ON CANVAS
+    // =====================
+    function getTileCenter(r, c) {
+      const TILE_SIZE = getTileSize();
+      const GAP = 4;
+      const x = c * (TILE_SIZE + GAP) + TILE_SIZE / 2 + 10;
+      const y = r * (TILE_SIZE + GAP) + TILE_SIZE / 2 + 10;
+      return { x, y };
+    }
+
+    function drawPath(path) {
+      clearCanvas();
+      ctx.beginPath();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.shadowColor = '#fbbf24';
+      ctx.shadowBlur = 10;
+
+      const start = getTileCenter(path[0].r, path[0].c);
+      ctx.moveTo(start.x, start.y);
+      for (let i = 1; i < path.length; i++) {
+        const p = getTileCenter(path[i].r, path[i].c);
+        ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    // =====================
+    // TIMER
+    // =====================
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerEl.textContent = timeLeft;
+      timerEl.classList.remove('danger');
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = timeLeft;
+        if (timeLeft <= 10) timerEl.classList.add('danger');
+        else timerEl.classList.remove('danger');
+        if (timeLeft <= 0) {
+          clearInterval(timerInterval);
+          showLose();
+        }
+      }, 1000);
+    }
+
+    // =====================
+    // WIN / LOSE
+    // =====================
+    function isWin() {
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+          if (board[r][c]) return false;
+      return true;
+    }
+
+    function showWin() {
+      score += timeLeft * 10;
+      updateScore();
+      document.getElementById('win-score').textContent = `Score: ${score}`;
+      winOverlay.classList.add('show');
+    }
+
+    function showLose() {
+      busy = true;
+      document.getElementById('lose-score').textContent = `Score: ${score}`;
+      loseOverlay.classList.add('show');
+    }
+
+    // =====================
+    // HINT
+    // =====================
+    let hintTiles = null;
+
+    function doHint() {
+      if (busy) return;
+      if (hintsLeft <= 0) return;
+      clearHintHighlight();
+      const pair = findAnyMatch();
+      if (!pair) { doShuffle(); return; }
+      hintTiles = pair;
+      hintsLeft--;
+      hintEl.textContent = hintsLeft;
+      getTileEl(pair[0].r, pair[0].c).classList.add('hint');
+      getTileEl(pair[1].r, pair[1].c).classList.add('hint');
+    }
+
+    function clearHintHighlight() {
+      document.querySelectorAll('.tile.hint').forEach(t => t.classList.remove('hint'));
+      hintTiles = null;
+    }
+
+    function findAnyMatch() {
+      const tiles = [];
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+          if (board[r][c]) tiles.push({ r, c, v: board[r][c] });
+
+      // Group by emoji
+      const map = {};
+      tiles.forEach(t => {
+        if (!map[t.v]) map[t.v] = [];
+        map[t.v].push(t);
+      });
+
+      for (const v in map) {
+        const arr = map[v];
+        for (let i = 0; i < arr.length; i++) {
+          for (let j = i + 1; j < arr.length; j++) {
+            if (findPath(arr[i].r, arr[i].c, arr[j].r, arr[j].c)) {
+              return [arr[i], arr[j]];
+            }
+          }
+        }
+      }
+      return null;
+    }
+
+    function hasMoves() {
+      return !!findAnyMatch();
+    }
+
+    // =====================
+    // SHUFFLE
+    // =====================
+    function doShuffle() {
+      if (busy) return;
+      clearHintHighlight();
+      clearCanvas();
+      selected = null;
+      combo = 0;
+
+      const positions = [];
+      const values = [];
+      for (let r = 0; r < rows; r++)
+        for (let c = 0; c < cols; c++)
+          if (board[r][c]) { positions.push({ r, c }); values.push(board[r][c]); }
+
+      const shuffled = shuffle(values);
+      positions.forEach((pos, i) => board[pos.r][pos.c] = shuffled[i]);
+
+      renderBoard();
+    }
+
+    // =====================
+    // COMBO POPUP
+    // =====================
+    function showComboPopup(pts, tileEl) {
+      const rect = tileEl.getBoundingClientRect();
+      const pop = document.createElement('div');
+      pop.className = 'combo-popup';
+      pop.textContent = combo > 1 ? `🔥 x${combo} +${pts}` : `+${pts}`;
+      pop.style.left = rect.left + rect.width / 2 + 'px';
+      pop.style.top  = rect.top + 'px';
+      pop.style.transform = 'translateX(-50%)';
+      document.body.appendChild(pop);
+      setTimeout(() => pop.remove(), 900);
+    }
+
+    // =====================
+    // UTILS
+    // =====================
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // Resize
+    window.addEventListener('resize', () => {
+      clearCanvas();
+      renderBoard();
+    });
+
+  })();
+  </script>
+</body>
+</html>
